@@ -30,7 +30,7 @@ async function handleDiskDownload(
   const rawPath = path.join(TEMP_DIR, `${tempId}_raw`);
   const outputPath = path.join(TEMP_DIR, `${tempId}.${format}`);
 
-  logger.debug(`Downloading via yt-dlp: ${url} (format: ${formatId})`);
+  logger.debug(`Downloading via yt-dlp (platform: ${platform}, format: ${formatId})`);
 
   await downloadMedia(url, formatId, rawPath, platform, format);
 

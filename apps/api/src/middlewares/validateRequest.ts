@@ -2,11 +2,11 @@ import { z } from 'zod';
 import type { Request, Response, NextFunction } from 'express';
 
 export const analyzeSchema = z.object({
-  url: z.string().url('URL inválida').min(1),
+  url: z.string().url('URL inválida').min(1).max(2048),
 });
 
 export const downloadSchema = z.object({
-  url: z.string().url('URL inválida'),
+  url: z.string().url('URL inválida').max(2048),
   type: z.enum(['video', 'audio']),
   format: z.enum(['mp4', 'mp3', 'wav']),
   quality: z.string().min(1),

@@ -1,6 +1,9 @@
 packages:
   - 'apps/*'
 
+overrides:
+  proxy-addr: ^2.0.8
+
 allowBuilds:
   '@ffmpeg-installer/linux-x64': true
   esbuild: true

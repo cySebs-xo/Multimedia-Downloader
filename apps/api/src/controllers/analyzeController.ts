@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+import crypto from 'node:crypto';
 import { getMediaInfo as ytDlpGetMediaInfo } from '../services/ytDlpService';
 import { youtubeService } from '../services/youtubeService';
 import { instagramService } from '../services/instagramService';
@@ -9,11 +10,17 @@ import type { MediaInfo } from '../types/media';
 const CACHE_TTL = 5 * 60 * 1000;
 const cache = new Map<string, { data: MediaInfo; ts: number }>();
 
+// Cache by hash so the raw user-supplied URL is never kept in memory.
+function cacheKey(url: string): string {
+  return crypto.createHash('sha256').update(url).digest('hex');
+}
+
 function getCached(url: string): MediaInfo | null {
-  const entry = cache.get(url);
+  const key = cacheKey(url);
+  const entry = cache.get(key);
   if (!entry) return null;
   if (Date.now() - entry.ts > CACHE_TTL) {
-    cache.delete(url);
+    cache.delete(key);
     return null;
   }
   return entry.data;
@@ -24,7 +31,7 @@ function setCache(url: string, data: MediaInfo): void {
     const oldest = cache.entries().next().value;
     if (oldest) cache.delete(oldest[0]);
   }
-  cache.set(url, { data, ts: Date.now() });
+  cache.set(cacheKey(url), { data, ts: Date.now() });
 }
 
 export async function analyzeController(
@@ -40,14 +47,14 @@ export async function analyzeController(
         success: false,
         error: {
           code: 'UNSUPPORTED_PLATFORM',
-          message: `La plataforma no es compatible. URL: ${url}`,
+          message: 'La plataforma no es compatible.',
         },
       });
       return;
     }
 
     const platform = detectPlatform(url);
-    logger.debug(`Analyzing URL: ${url} (platform: ${platform})`);
+    logger.debug(`Analyzing URL for platform: ${platform}`);
 
     if (platform === 'twitch' || platform === 'facebook' || platform === 'twitter' || platform === 'soundcloud' || platform === 'youtube' || platform === 'instagram' || platform === 'tiktok' || platform === 'vimeo' || platform === 'reddit' || platform === 'pinterest' || platform === 'linkedin' || platform === 'youtube_music') {
       const cached = getCached(url);

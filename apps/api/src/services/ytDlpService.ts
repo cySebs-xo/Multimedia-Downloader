@@ -159,7 +159,8 @@ function spawnYtDlp(ytDlpPath: string, args: string[], timeoutMs: number): Promi
 
       if (code !== 0) {
         const snippet = stderr.slice(0, 600);
-        logger.error(`yt-dlp exit code ${code}. stderr snippet: ${snippet}`);
+        const redacted = snippet.replace(/https?:\/\/\S+/g, '[redacted-url]');
+        logger.error(`yt-dlp exit code ${code}. stderr snippet: ${redacted}`);
         const mapped = mapStderrError(stderr);
         if (mapped) {
           reject(Object.assign(new Error(mapped.message), { code: mapped.code }));
@@ -178,7 +179,7 @@ export async function getMediaInfo(url: string, platform: string): Promise<Media
   const ytDlpPath = getYtDlpPath();
   const args = [...buildPlatformArgs(platform), '--dump-json', url];
 
-  logger.debug(`Spawning: ${ytDlpPath} ${args.join(' ')}`);
+  logger.debug(`Spawning yt-dlp for ${platform} metadata request`);
 
   try {
     const { stdout } = await spawnYtDlp(ytDlpPath, args, 60_000);
@@ -325,7 +326,7 @@ export async function downloadMedia(url: string, formatId: string, outputPath: s
     ? [...buildPlatformArgs(platform), ...twitchArgs, '-f', formatId, '-o', `${outputPath}.%(ext)s`, '--merge-output-format', mf, url]
     : [...buildPlatformArgs(platform), ...twitchArgs, '-f', formatId, '-o', outputPath, url];
 
-  logger.debug(`Spawning: ${ytDlpPath} ${args.join(' ')}`);
+  logger.debug(`Spawning yt-dlp download for ${platform} (format: ${formatId})`);
 
   try {
     const timeout = platform === 'twitch' ? 1_800_000 : 300_000;

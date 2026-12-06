@@ -49,7 +49,12 @@ export const translations = {
     platformsTitle: 'PLATAFORMAS SOPORTADAS',
     platformsSubtitle: 'Descarga videos y audios desde tus plataformas favoritas.',
 
-    footerRights: '© 2026 cySebs-xo. Todos los derechos reservados.',
+    footerLegalNav: 'Enlaces legales',
+    footerAbout: '¿Qué es LinkFetch?',
+    footerPrivacy: 'Privacidad',
+    footerTerms: 'Términos',
+    footerCookieSettings: 'Configurar cookies',
+    footerRights: 'cySebs-xo. Todos los derechos reservados.',
   },
 
   en: {
@@ -100,7 +105,12 @@ export const translations = {
     platformsTitle: 'SUPPORTED PLATFORMS',
     platformsSubtitle: 'Download videos and audios from your favorite platforms.',
 
-    footerRights: '© 2026 cySebs-xo. All rights reserved.',
+    footerLegalNav: 'Legal links',
+    footerAbout: 'About LinkFetch',
+    footerPrivacy: 'Privacy',
+    footerTerms: 'Terms',
+    footerCookieSettings: 'Cookie settings',
+    footerRights: 'cySebs-xo. All rights reserved.',
   },
 } as const;
 

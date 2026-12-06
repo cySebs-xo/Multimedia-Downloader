@@ -1,0 +1,169 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import Navbar from '../components/Navbar';
+import Footer from '../components/Footer';
+
+export interface Props {
+  title: string;
+  titleEn: string;
+  description: string;
+  descriptionEn: string;
+}
+const { title, titleEn, description, descriptionEn } = Astro.props;
+
+const fullTitle = `${title} — LinkFetch`;
+const fullTitleEn = `${titleEn} — LinkFetch`;
+---
+
+<BaseLayout title={fullTitle} description={description}>
+  <Navbar client:load />
+  <main class="legal-main">
+    <article
+      class="legal-article"
+      data-legal-meta
+      data-title-es={fullTitle}
+      data-title-en={fullTitleEn}
+      data-desc-es={description}
+      data-desc-en={descriptionEn}
+    >
+      <div data-lang-content="es" lang="es">
+        <a href="/" class="legal-back">← Volver a LinkFetch</a>
+        <h1>{title}</h1>
+        <slot name="es" />
+      </div>
+
+      <div data-lang-content="en" lang="en">
+        <a href="/" class="legal-back">← Back to LinkFetch</a>
+        <h1>{titleEn}</h1>
+        <slot name="en" />
+      </div>
+    </article>
+  </main>
+  <Footer client:visible />
+
+  <script is:inline>
+    (function () {
+      function currentLang() {
+        return document.documentElement.getAttribute('data-lang') === 'en' ? 'en' : 'es';
+      }
+
+      function setMeta(selector, value) {
+        if (!value) return;
+        var el = document.querySelector(selector);
+        if (el) el.setAttribute('content', value);
+      }
+
+      function applyLegalMeta() {
+        var page = document.querySelector('[data-legal-meta]');
+        if (!page) return;
+
+        var lang = currentLang();
+        var title = page.getAttribute('data-title-' + lang);
+        var description = page.getAttribute('data-desc-' + lang);
+
+        if (title) document.title = title;
+
+        setMeta('meta[name="description"]', description);
+        setMeta('meta[property="og:title"]', title);
+        setMeta('meta[property="og:description"]', description);
+        setMeta('meta[name="twitter:title"]', title);
+        setMeta('meta[name="twitter:description"]', description);
+      }
+
+      applyLegalMeta();
+      window.addEventListener('lang-change', applyLegalMeta);
+    })();
+  </script>
+</BaseLayout>
+
+<style is:global>
+  .legal-article [data-lang-content] {
+    display: none;
+  }
+
+  html[data-lang="es"] .legal-article [data-lang-content="es"],
+  html[data-lang="en"] .legal-article [data-lang-content="en"] {
+    display: block;
+  }
+
+  .legal-main {
+    min-height: calc(100vh - 64px);
+    padding: calc(64px + 3rem) clamp(1rem, 6vw, 4rem) 3rem;
+    background: var(--bg-primary);
+  }
+
+  .legal-article {
+    max-width: 760px;
+    margin: 0 auto;
+    color: var(--text-secondary);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.92rem;
+    line-height: 1.85;
+  }
+
+  .legal-article h1 {
+    font-family: 'Black Ops One', cursive;
+    font-size: clamp(1.8rem, 6vw, 3rem);
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    margin-bottom: 1.5rem;
+  }
+
+  .legal-article h2 {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-primary);
+    margin: 2rem 0 0.6rem;
+  }
+
+  .legal-article p,
+  .legal-article ul {
+    margin-bottom: 1rem;
+  }
+
+  .legal-article ul {
+    padding-left: 1.2rem;
+  }
+
+  .legal-article li {
+    margin-bottom: 0.45rem;
+  }
+
+  .legal-article a {
+    color: var(--text-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .legal-article strong {
+    color: var(--text-primary);
+  }
+
+  .legal-back {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .legal-updated {
+    margin-top: 2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .legal-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-top: 1.5rem;
+    font-size: 0.8rem;
+  }
+</style>

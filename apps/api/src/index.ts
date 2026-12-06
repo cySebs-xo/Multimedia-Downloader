@@ -35,7 +35,20 @@ if (!fs.existsSync(TEMP_DIR)) {
 
 const corsOrigins = FRONTEND_URL.split(',').map(s => s.trim());
 app.set('trust proxy', 1);
-app.use(helmet());
+app.disable('x-powered-by');
+app.use(helmet({
+  // No CSP for the JSON/download API; it is documented as pending for the web app.
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  frameguard: { action: 'deny' },
+  referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  hsts: { maxAge: 31536000, includeSubDomains: true, preload: false },
+}));
+app.use((_req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 app.use(cors({ origin: corsOrigins, credentials: true }));
 app.use(express.json({ limit: '10kb' }));
 

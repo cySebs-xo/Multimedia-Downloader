@@ -1,54 +1,73 @@
 import type { Request, Response, NextFunction } from 'express';
 import https from 'https';
-import http from 'http';
 import { logger } from '../utils/logger';
+import { validateThumbnailUrl } from '../lib/security/validateUrl';
 
-function fetchWithRedirects(
+const MAX_REDIRECTS = 2;
+
+async function fetchWithRedirects(
   url: string,
   res: Response,
   redirects: number = 0
-): void {
-  if (redirects > 5) {
-    logger.warn(`Thumbnail proxy: too many redirects for ${url.slice(0, 100)}`);
+): Promise<void> {
+  if (redirects > MAX_REDIRECTS) {
+    logger.warn('Thumbnail proxy: too many redirects');
     if (!res.headersSent) {
       res.status(502).json({ success: false, error: { code: 'PROXY_ERROR', message: 'Demasiadas redirecciones al obtener la imagen' } });
     }
     return;
   }
 
-  let parsedUrl: URL;
-  try {
-    parsedUrl = new URL(url);
-  } catch {
+  const validation = await validateThumbnailUrl(url);
+  if (!validation.ok) {
+    logger.warn(`Thumbnail proxy: rejected URL (${validation.reason})`);
     if (!res.headersSent) {
-      res.status(400).json({ success: false, error: { code: 'INVALID_URL', message: 'URL inválida en redirección' } });
+      res.status(400).json({ success: false, error: { code: 'INVALID_URL', message: 'URL inválida o no permitida' } });
     }
     return;
   }
 
-  const mod = parsedUrl.protocol === 'https:' ? https : http;
+  const parsedUrl = validation.url;
 
-  mod.get(url, (upstreamRes) => {
+  https.get(parsedUrl, (upstreamRes) => {
     const status = upstreamRes.statusCode ?? 500;
 
-    // Follow redirects
+    // Follow a limited number of redirects; each hop is revalidated above.
     if (status >= 300 && status < 400 && upstreamRes.headers.location) {
-      const nextUrl = new URL(upstreamRes.headers.location, url).href;
+      let nextUrl: string;
+      try {
+        nextUrl = new URL(upstreamRes.headers.location, parsedUrl).href;
+      } catch {
+        upstreamRes.resume();
+        if (!res.headersSent) {
+          res.status(502).json({ success: false, error: { code: 'PROXY_ERROR', message: 'Redirección inválida' } });
+        }
+        return;
+      }
       upstreamRes.resume();
-      fetchWithRedirects(nextUrl, res, redirects + 1);
+      void fetchWithRedirects(nextUrl, res, redirects + 1);
       return;
     }
 
     if (status >= 400) {
-      logger.warn(`Thumbnail proxy: upstream ${status} for ${url.slice(0, 100)}`);
+      logger.warn(`Thumbnail proxy: upstream ${status}`);
       if (!res.headersSent) {
-        res.status(502).json({ success: false, error: { code: 'PROXY_ERROR', message: `El servidor de imágenes respondió con ${status}` } });
+        res.status(502).json({ success: false, error: { code: 'PROXY_ERROR', message: 'El servidor de imágenes respondió con un error' } });
       }
       upstreamRes.resume();
       return;
     }
 
-    const contentType = upstreamRes.headers['content-type'] || 'image/jpeg';
+    const contentType = String(upstreamRes.headers['content-type'] || '');
+    if (!contentType.startsWith('image/')) {
+      logger.warn('Thumbnail proxy: upstream did not return an image');
+      if (!res.headersSent) {
+        res.status(502).json({ success: false, error: { code: 'PROXY_ERROR', message: 'El recurso solicitado no es una imagen' } });
+      }
+      upstreamRes.resume();
+      return;
+    }
+
     res.setHeader('Content-Type', contentType);
     res.setHeader('Cache-Control', 'public, max-age=3600');
     res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
@@ -73,12 +92,5 @@ export async function thumbnailController(
     return;
   }
 
-  try {
-    new URL(imageUrl);
-  } catch {
-    res.status(400).json({ success: false, error: { code: 'INVALID_URL', message: 'URL inválida' } });
-    return;
-  }
-
-  fetchWithRedirects(imageUrl, res);
+  await fetchWithRedirects(imageUrl, res);
 }

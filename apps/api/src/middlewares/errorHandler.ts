@@ -15,26 +15,32 @@ const ERROR_STATUS: Record<string, number> = {
 };
 
 export function errorHandler(
-  err: Error & { code?: string; status?: number },
+  err: Error & { code?: string; status?: number; type?: string },
   _req: Request,
   res: Response,
   _next: NextFunction
 ): void {
-  const code = err.code || 'INTERNAL_ERROR';
-  const status = err.status || ERROR_STATUS[code] || 500;
-  const message = err.message || 'Error interno del servidor';
+  const isProduction = process.env.NODE_ENV === 'production';
+  const isBodyParseError = err.type === 'entity.parse.failed';
+  const code = isBodyParseError ? 'INVALID_REQUEST' : err.code || 'INTERNAL_ERROR';
+  const status = isBodyParseError ? 400 : err.status || ERROR_STATUS[code] || 500;
+  const rawMessage = err.message || 'Error interno del servidor';
 
   if (status >= 500) {
-    logger.error(`[${code}] ${message}`);
+    logger.error(`[${code}] ${rawMessage}`);
   } else {
-    logger.warn(`[${code}] ${message}`);
+    logger.warn(`[${code}] ${rawMessage}`);
   }
 
+  // Never leak internal/upstream details in production responses.
+  const exposeDetails = !isProduction || status < 500;
   const responseBody = {
     success: false,
     error: {
-      code,
-      message,
+      code: exposeDetails ? code : 'INTERNAL_ERROR',
+      message: exposeDetails
+        ? (isBodyParseError ? 'Solicitud inválida.' : rawMessage)
+        : 'No se pudo procesar la solicitud.',
     },
   };
 

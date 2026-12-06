@@ -2,6 +2,17 @@ import { useLanguage } from '../hooks/useLanguage';
 
 export default function Footer() {
   const { t } = useLanguage();
+  const year = new Date().getFullYear();
+
+  const legalLinks = [
+    { href: '/legal/que-es-linkfetch', label: t.footerAbout },
+    { href: '/legal/privacidad', label: t.footerPrivacy },
+    { href: '/legal/terminos', label: t.footerTerms },
+  ];
+
+  function openCookieSettings() {
+    document.dispatchEvent(new CustomEvent('linkfetch:open-cookie-settings'));
+  }
 
   return (
     <footer style={{
@@ -10,17 +21,60 @@ export default function Footer() {
       padding: '1.5rem clamp(0.75rem, 5vw, 3rem)',
       textAlign: 'center',
     }}>
+      <nav
+        aria-label={t.footerLegalNav}
+        className="footer-legal"
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: '0.35rem 1.1rem',
+          marginBottom: '1rem',
+          fontFamily: '"Space Mono", monospace',
+          fontSize: '0.72rem',
+        }}
+      >
+        {legalLinks.map((link) => (
+          <a
+            key={link.href}
+            href={link.href}
+            style={{ color: 'var(--text-muted)', textDecoration: 'none' }}
+          >
+            {link.label}
+          </a>
+        ))}
+        <button
+          type="button"
+          onClick={openCookieSettings}
+          className="footer-legal-link"
+          style={{
+            background: 'none',
+            border: 'none',
+            padding: 0,
+            margin: 0,
+            font: 'inherit',
+            color: 'var(--text-muted)',
+            cursor: 'pointer',
+          }}
+        >
+          {t.footerCookieSettings}
+        </button>
+      </nav>
+
       <div
-  style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'center', gap: '0.3rem', width: '100%'}}
->
-  <p
-    style={{ fontFamily: '"Space Mono", monospace', fontSize: '0.72rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4, textAlign: 'center',
-    }}
-  >
-    <span style={{ fontFamily: '"Segoe UI", sans-serif' }}>©</span>
-    {t.footerRights.slice(1)}
-  </p>
-</div>
+        style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'center', gap: '0.3rem', width: '100%' }}
+      >
+        <p
+          style={{ fontFamily: '"Space Mono", monospace', fontSize: '0.72rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.4, textAlign: 'center' }}
+        >
+          <span style={{ fontFamily: '"Segoe UI", sans-serif' }}>©</span>
+          {' '}
+          <span data-current-year>{year}</span>
+          {' '}
+          {t.footerRights}
+        </p>
+      </div>
       <p style={{ fontFamily: '"Space Mono", monospace', fontSize: '0.72rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', flexWrap: 'wrap' }}>
         <a
           href="https://github.com/cySebs-xo"
@@ -42,6 +96,8 @@ export default function Footer() {
         }
         @media (hover: hover) {
           .footer-github:hover { color: var(--text-secondary) !important; }
+          .footer-legal a:hover,
+          .footer-legal-link:hover { color: var(--text-secondary) !important; }
         }
       `}</style>
     </footer>

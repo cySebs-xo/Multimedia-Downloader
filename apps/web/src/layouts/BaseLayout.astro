@@ -1,5 +1,6 @@
 ---
 import '../styles/globals.css';
+import CookieConsent from '../components/CookieConsent.astro';
 
 export interface Props {
   title?: string;
@@ -58,13 +59,30 @@ const ogImageUrl = new URL('/favicon-180.png', Astro.site).href;
   <!-- Lang init: set data-lang before paint to avoid flash -->
   <script is:inline>
     (function () {
-      var saved = localStorage.getItem('linkfetch-lang');
-      document.documentElement.setAttribute('data-lang', saved || 'es');
+      var saved = localStorage.getItem('linkfetch-lang') === 'en' ? 'en' : 'es';
+      document.documentElement.setAttribute('data-lang', saved);
+      document.documentElement.setAttribute('lang', saved);
     })();
   </script>
 </head>
 <body>
   <slot />
+
+  <CookieConsent />
+
+  <!-- Dynamic copyright year — works even before React hydrates -->
+  <script is:inline>
+    (function () {
+      function updateYear() {
+        var year = String(new Date().getFullYear());
+        document.querySelectorAll('[data-current-year]').forEach(function (el) {
+          el.textContent = year;
+        });
+      }
+      updateYear();
+      document.addEventListener('DOMContentLoaded', updateYear);
+    })();
+  </script>
 
   <!-- Theme toggle handler — runs immediately, no hydration dependency -->
   <script is:inline>
